@@ -1,0 +1,15 @@
+name = "negotiation-simulator"
+compatibility_date = "2026-08-25"
+pages_build_output_dir = "dist"
+
+# Cloudflare D1: 배포 전 `wrangler d1 create negotiation-simulator-db` 실행 후
+# 출력된 database_id를 아래에 채워 넣으세요.
+[[d1_databases]]
+binding = "DB"
+database_name = "negotiation-simulator-db"
+database_id = "REPLACE_WITH_YOUR_D1_DATABASE_ID"
+
+# 아래 값들은 다음 명령으로 시크릿으로 등록하세요 (git에 커밋되지 않습니다):
+#   wrangler pages secret put ANTHROPIC_API_KEY
+#   wrangler pages secret put ADMIN_CODE
+#   wrangler pages secret put CLASS_CODE
