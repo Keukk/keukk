@@ -43,6 +43,13 @@ export interface TeamConfig {
 
 export const TOTAL_BUDGET = 300;
 
+// 학생 발화(user turn) 기준. 이 턴 수 이후 돌발 상황이 발생한다.
+export const NEGOTIATION_TWIST_AT_TURN = 3;
+
+// 학생 발화 기준 최대 대화 턴 수. Claude API 비용이 무한정 늘어나는 것을 막기 위한 상한선으로,
+// 이 턴을 넘기면 서버가 API를 호출하지 않고 최종 제안 제출을 안내하는 문구만 돌려준다.
+export const NEGOTIATION_MAX_TURNS = 15;
+
 export const TEAMS: TeamConfig[] = [
   {
     id: "promise-five",

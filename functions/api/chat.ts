@@ -1,7 +1,7 @@
 import type { Env } from "../_lib/env";
-import { getTeamById } from "../../src/data/teams";
+import { getTeamById, NEGOTIATION_TWIST_AT_TURN, NEGOTIATION_MAX_TURNS } from "../../src/data/teams";
 import { getAttempt, updateTranscript, type ChatTurn } from "../_lib/db";
-import { buildChatSystemPrompt, NEGOTIATION_TWIST_AT_TURN } from "../_lib/prompt";
+import { buildChatSystemPrompt } from "../_lib/prompt";
 import { callClaude } from "../_lib/claude";
 
 interface ChatBody {
@@ -33,6 +33,16 @@ export const onRequestPost: PagesFunction<Env> = async (ctx) => {
 
   const transcript: ChatTurn[] = JSON.parse(attempt.transcript);
   const userTurnCount = transcript.filter((t) => t.role === "user").length + 1;
+
+  if (userTurnCount > NEGOTIATION_MAX_TURNS) {
+    const reply =
+      "죄송하지만 오늘은 여기까지 이야기할 수 있을 것 같아요. 지금까지 나눈 이야기를 바탕으로 최종 제안을 정리해서 제출해주세요.";
+    transcript.push({ role: "user", content: message });
+    transcript.push({ role: "assistant", content: reply });
+    await updateTranscript(ctx.env.DB, attemptId, transcript, attempt.twist_triggered === 1);
+    return Response.json({ reply, twistTriggered: false, twist: null, limitReached: true, turnsUsed: userTurnCount - 1, maxTurns: NEGOTIATION_MAX_TURNS });
+  }
+
   const alreadyTriggered = attempt.twist_triggered === 1;
   const triggerTwistNow = !alreadyTriggered && userTurnCount >= NEGOTIATION_TWIST_AT_TURN;
 
@@ -55,5 +65,8 @@ export const onRequestPost: PagesFunction<Env> = async (ctx) => {
     reply,
     twistTriggered: triggerTwistNow,
     twist: triggerTwistNow ? team.twist : null,
+    limitReached: false,
+    turnsUsed: userTurnCount,
+    maxTurns: NEGOTIATION_MAX_TURNS,
   });
 };

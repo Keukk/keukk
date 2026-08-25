@@ -22,6 +22,9 @@ export interface ChatResponse {
   reply: string;
   twistTriggered: boolean;
   twist: { description: string; newOptions: string[] } | null;
+  limitReached: boolean;
+  turnsUsed: number;
+  maxTurns: number;
 }
 
 export interface CompleteResponse {

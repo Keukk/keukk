@@ -1,7 +1,5 @@
 import type { TeamConfig } from "../../src/data/teams";
 
-export const NEGOTIATION_TWIST_AT_TURN = 3; // 학생의 N번째 발화 이후 돌발 상황 발생
-
 export function buildChatSystemPrompt(team: TeamConfig, triggerTwistNow: boolean): string {
   const hidden = team.hiddenInterests.map((h) => `- ${h}`).join("\n");
   const items = team.negotiationItems.map((i) => `- ${i}`).join("\n");

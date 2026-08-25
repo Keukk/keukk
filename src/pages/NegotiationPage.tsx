@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import type { StartResponseTeam, CompleteResponse } from "../api";
 import { sendChat, completeSession } from "../api";
+import { NEGOTIATION_MAX_TURNS } from "../data/teams";
 
 interface Msg {
   role: "user" | "assistant" | "twist";
@@ -23,6 +24,8 @@ export function NegotiationPage({ attemptId, team, onComplete }: Props) {
   const [input, setInput] = useState("");
   const [sending, setSending] = useState(false);
   const [chatError, setChatError] = useState<string | null>(null);
+  const [turnsUsed, setTurnsUsed] = useState(0);
+  const limitReached = turnsUsed >= NEGOTIATION_MAX_TURNS;
 
   const [selectedItemIds, setSelectedItemIds] = useState<string[]>(["base_fee"]);
   const [finalizing, setFinalizing] = useState(false);
@@ -54,13 +57,14 @@ export function NegotiationPage({ attemptId, team, onComplete }: Props) {
 
   async function handleSend() {
     const text = input.trim();
-    if (!text || sending) return;
+    if (!text || sending || limitReached) return;
     setInput("");
     setChatError(null);
     setMessages((prev) => [...prev, { role: "user", content: text }]);
     setSending(true);
     try {
       const res = await sendChat(attemptId, text);
+      setTurnsUsed(res.turnsUsed);
       if (res.twistTriggered && res.twist) {
         setMessages((prev) => [
           ...prev,
@@ -101,6 +105,7 @@ export function NegotiationPage({ attemptId, team, onComplete }: Props) {
               {item}
             </span>
           ))}
+          <span className="chip">대화 {turnsUsed}/{NEGOTIATION_MAX_TURNS}회 사용</span>
         </div>
       </div>
 
@@ -116,19 +121,24 @@ export function NegotiationPage({ attemptId, team, onComplete }: Props) {
           </div>
           <div className="chat-input-row">
             <input
-              placeholder="메시지를 입력하세요"
+              placeholder={limitReached ? "대화 횟수를 모두 사용했습니다. 최종 제안을 제출해주세요." : "메시지를 입력하세요"}
               value={input}
               onChange={(e) => setInput(e.target.value)}
               onKeyDown={(e) => {
                 if (e.key === "Enter") handleSend();
               }}
-              disabled={sending}
+              disabled={sending || limitReached}
             />
-            <button onClick={handleSend} disabled={sending || !input.trim()}>
+            <button onClick={handleSend} disabled={sending || limitReached || !input.trim()}>
               전송
             </button>
           </div>
           {chatError && <div className="error-box" style={{ margin: 12 }}>{chatError}</div>}
+          {limitReached && (
+            <div className="error-box" style={{ margin: 12, background: "var(--tc-soft, var(--bg-soft))", color: "var(--tc-text, var(--text))" }}>
+              대화 가능 횟수를 모두 사용했습니다. 지금까지의 대화를 바탕으로 오른쪽에서 최종 제안을 정리해 제출해주세요.
+            </div>
+          )}
         </div>
 
         <div className="budget-panel">
